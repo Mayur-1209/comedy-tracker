@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎤 Comedy Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d; --surface: #161616; --surface2: #1f1f1f; --border: #2a2a2a;
+    --accent: #e8ff47; --accent2: #ff6b35; --red: #ff4444; --green: #44ff88;
+    --orange: #ffaa00; --text: #f0f0f0; --muted: #666;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:var(--font-body); min-height:100vh; overflow-x:hidden; }
+  body::before { content:''; position:fixed; inset:0; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E"); pointer-events:none; z-index:0; opacity:0.4; }
+  .header { padding:24px 24px 0; position:relative; z-index:1; }
+  .header-top { display:flex; align-items:flex-end; justify-content:space-between; border-bottom:1px solid var(--border); padding-bottom:16px; gap:12px; flex-wrap:wrap; }
+  .logo { font-family:var(--font-display); font-size:clamp(32px,6vw,52px); letter-spacing:2px; line-height:1; color:var(--accent); }
+  .logo span { color:var(--text); }
+  .header-meta { font-family:var(--font-mono); font-size:11px; color:var(--muted); text-align:right; line-height:1.6; }
+  .nav { display:flex; gap:2px; padding:16px 0 0; overflow-x:auto; }
+  .nav-btn { font-family:var(--font-mono); font-size:11px; letter-spacing:1px; text-transform:uppercase; padding:8px 16px; background:transparent; border:1px solid var(--border); color:var(--muted); cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+  .nav-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .nav-btn.active { background:var(--accent); color:var(--bg); border-color:var(--accent); font-weight:700; }
+  .main { padding:24px; position:relative; z-index:1; max-width:900px; }
+  .stats-bar { display:grid; grid-template-columns:repeat(auto-fit,minmax(100px,1fr)); gap:1px; background:var(--border); border:1px solid var(--border); margin-bottom:28px; }
+  .stat-cell { background:var(--surface); padding:16px; text-align:center; }
+  .stat-num { font-family:var(--font-display); font-size:32px; color:var(--accent); line-height:1; }
+  .stat-label { font-family:var(--font-mono); font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
+  .panel { display:none; } .panel.active { display:block; }
+  .section-title { font-family:var(--font-display); font-size:28px; letter-spacing:2px; color:var(--text); margin-bottom:20px; display:flex; align-items:center; gap:12px; }
+  .section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
+  @media(max-width:600px){.form-grid{grid-template-columns:1fr;}}
+  .form-group { display:flex; flex-direction:column; gap:6px; }
+  .form-group.full { grid-column:1/-1; }
+  label { font-family:var(--font-mono); font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); }
+  input,select,textarea { background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:10px 12px; font-family:var(--font-body); font-size:14px; outline:none; transition:border-color 0.15s; width:100%; }
+  input:focus,select:focus,textarea:focus { border-color:var(--accent); }
+  select option { background:var(--surface2); }
+  textarea { resize:vertical; min-height:80px; }
+  .btn { font-family:var(--font-mono); font-size:12px; letter-spacing:1px; text-transform:uppercase; padding:12px 24px; border:none; cursor:pointer; transition:all 0.15s; }
+  .btn-primary { background:var(--accent); color:var(--bg); font-weight:700; }
+  .btn-primary:hover { background:#d4eb00; }
+  .btn-secondary { background:transparent; border:1px solid var(--border); color:var(--muted); }
+  .btn-secondary:hover { border-color:var(--accent2); color:var(--accent2); }
+  .btn-ai { background:var(--accent2); color:white; font-weight:700; }
+  .btn-ai:hover { background:#e55a25; }
+  .btn-danger { background:transparent; border:1px solid var(--red); color:var(--red); font-size:11px; padding:6px 12px; }
+  .btn-danger:hover { background:var(--red); color:white; }
+  .btn-version { background:transparent; border:1px solid var(--accent2); color:var(--accent2); font-size:11px; padding:6px 12px; }
+  .btn-version:hover { background:var(--accent2); color:white; }
+  .btn-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .joke-list { display:flex; flex-direction:column; gap:8px; }
+  .joke-card { background:var(--surface); border:1px solid var(--border); padding:16px; transition:border-color 0.15s; }
+  .joke-card:hover { border-color:var(--accent); }
+  .joke-card-top { display:flex; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap; }
+  .joke-id { font-family:var(--font-mono); font-size:11px; color:var(--accent); font-weight:500; }
+  .joke-type { font-family:var(--font-mono); font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; }
+  .badge { font-family:var(--font-mono); font-size:10px; padding:3px 8px; text-transform:uppercase; letter-spacing:1px; }
+  .badge-green { background:var(--green); color:#000; }
+  .badge-orange { background:var(--orange); color:#000; }
+  .badge-red { background:var(--red); color:#fff; }
+  .joke-seed { font-size:13px; color:var(--muted); font-style:italic; margin-bottom:6px; }
+  .joke-full { font-size:14px; line-height:1.6; color:var(--text); }
+  .joke-meta { display:flex; gap:16px; margin-top:10px; padding-top:10px; border-top:1px solid var(--border); flex-wrap:wrap; }
+  .joke-meta-item { font-family:var(--font-mono); font-size:10px; color:var(--muted); }
+  .joke-meta-item span { color:var(--accent); }
+  .joke-actions { display:flex; gap:6px; margin-top:10px; padding-top:10px; border-top:1px solid var(--border); }
+  .version-history { margin-top:10px; border-top:1px solid var(--border); padding-top:10px; }
+  .version-toggle { font-family:var(--font-mono); font-size:10px; color:var(--accent2); cursor:pointer; text-transform:uppercase; letter-spacing:1px; background:none; border:none; padding:0; }
+  .version-toggle:hover { text-decoration:underline; }
+  .version-list { margin-top:8px; display:flex; flex-direction:column; gap:6px; }
+  .version-item { background:var(--surface2); border:1px solid var(--border); padding:10px 12px; border-left:2px solid var(--accent2); }
+  .version-item-id { font-family:var(--font-mono); font-size:10px; color:var(--accent2); margin-bottom:4px; }
+  .set-list { display:flex; flex-direction:column; gap:8px; }
+  .set-card { background:var(--surface); border:1px solid var(--border); padding:14px 16px; }
+  .set-card-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px; }
+  .set-info { font-family:var(--font-mono); font-size:11px; color:var(--muted); }
+  .score-pill { font-family:var(--font-display); font-size:20px; padding:2px 10px; line-height:1.2; }
+  .score-high { background:var(--green); color:#000; }
+  .score-mid  { background:var(--orange); color:#000; }
+  .score-low  { background:var(--red); color:#fff; }
+  .ai-box { background:var(--surface); border:1px solid var(--border); padding:20px; margin-bottom:16px; }
+  .ai-prompt-row { display:flex; gap:8px; margin-bottom:12px; }
+  .ai-prompt-row input { flex:1; }
+  .ai-response { font-size:14px; line-height:1.8; color:var(--text); white-space:pre-wrap; min-height:60px; }
+  .ai-response.loading { color:var(--muted); font-style:italic; }
+  .quick-prompts { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px; }
+  .quick-btn { font-family:var(--font-mono); font-size:10px; padding:6px 12px; background:var(--surface2); border:1px solid var(--border); color:var(--muted); cursor:pointer; text-transform:uppercase; letter-spacing:1px; transition:all 0.15s; }
+  .quick-btn:hover { border-color:var(--accent2); color:var(--accent2); }
+  .toast { position:fixed; bottom:24px; right:24px; background:var(--accent); color:var(--bg); font-family:var(--font-mono); font-size:12px; padding:12px 20px; z-index:999; transform:translateY(80px); opacity:0; transition:all 0.3s; font-weight:700; letter-spacing:1px; }
+  .toast.show { transform:translateY(0); opacity:1; }
+  .loading-state { text-align:center; padding:40px; font-family:var(--font-mono); font-size:12px; color:var(--muted); letter-spacing:2px; }
+  .divider { height:1px; background:var(--border); margin:24px 0; }
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:100; align-items:center; justify-content:center; padding:24px; display:none; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:var(--surface); border:1px solid var(--border); padding:24px; max-width:480px; width:100%; max-height:90vh; overflow-y:auto; }
+  .modal-title { font-family:var(--font-display); font-size:22px; letter-spacing:2px; margin-bottom:12px; }
+  .modal-body { font-size:14px; color:var(--muted); line-height:1.6; margin-bottom:16px; }
+  .modal-actions { display:flex; gap:8px; margin-top:16px; }
+  ::-webkit-scrollbar{width:4px;height:4px;} ::-webkit-scrollbar-track{background:var(--bg);} ::-webkit-scrollbar-thumb{background:var(--border);}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="logo">🎤 <span>COMEDY</span> TRACKER</div>
+    <div class="header-meta" id="headerMeta">LOADING DATA...</div>
+  </div>
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showPanel('dashboard',this)">Dashboard</button>
+    <button class="nav-btn" onclick="showPanel('jokes',this)">Joke Library</button>
+    <button class="nav-btn" onclick="showPanel('addJoke',this)">+ New Joke</button>
+    <button class="nav-btn" onclick="showPanel('setlog',this)">Set Log</button>
+    <button class="nav-btn" onclick="showPanel('addSet',this)">+ Log Set</button>
+    <button class="nav-btn" onclick="showPanel('ai',this)">🤖 Ask Claude</button>
+  </nav>
+</div>
+
+<div class="main">
+
+  <!-- DASHBOARD -->
+  <div class="panel active" id="panel-dashboard">
+    <div class="stats-bar" id="statsBar">
+      <div class="stat-cell"><div class="stat-num">—</div><div class="stat-label">Total Jokes</div></div>
+      <div class="stat-cell"><div class="stat-num">—</div><div class="stat-label">Sets Logged</div></div>
+      <div class="stat-cell"><div class="stat-num">—</div><div class="stat-label">Stage Tested</div></div>
+      <div class="stat-cell"><div class="stat-num">—</div><div class="stat-label">Avg Score</div></div>
+      <div class="stat-cell"><div class="stat-num">—</div><div class="stat-label">Workshop Ready</div></div>
+    </div>
+    <div class="section-title">TOP JOKES</div>
+    <div id="topJokes" class="joke-list"><div class="loading-state">LOADING...</div></div>
+  </div>
+
+  <!-- JOKE LIBRARY -->
+  <div class="panel" id="panel-jokes">
+    <div class="section-title">JOKE LIBRARY</div>
+    <div id="jokeList" class="joke-list"><div class="loading-state">LOADING...</div></div>
+  </div>
+
+  <!-- ADD JOKE -->
+  <div class="panel" id="panel-addJoke">
+    <div class="section-title">NEW JOKE</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Joke Type</label>
+        <select id="jokeType">
+          <option>Observational</option><option>Self-Deprecating</option><option>Exaggeration</option>
+          <option>Callback</option><option>Crowd Work</option><option>Anecdotal</option><option>Dark</option><option>Wordplay</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="jokeStatus"><option>Rough</option><option>Workshop-Ready</option><option>Stage-Tested</option></select>
+      </div>
+      <div class="form-group full">
+        <label>Seed / Observation</label>
+        <input type="text" id="jokeSeed" placeholder="e.g. Gym mirror — BE UNSTOPPABLE — arms shaking">
+      </div>
+      <div class="form-group full">
+        <label>Full Joke (built out)</label>
+        <textarea id="jokeFullText" placeholder="Write the full joke here..."></textarea>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ai" onclick="buildJokeWithAI()">🤖 Help Me Build It</button>
+      <button class="btn btn-primary" onclick="submitJoke()">Save to Library</button>
+    </div>
+    <div class="divider"></div>
+    <div class="section-title">AI JOKE BUILDER</div>
+    <div class="ai-box">
+      <div id="aiJokeResponse" class="ai-response" style="color:var(--muted);font-style:italic">Enter a seed above and hit "Help Me Build It"</div>
+    </div>
+  </div>
+
+  <!-- SET LOG -->
+  <div class="panel" id="panel-setlog">
+    <div class="section-title">SET LOG</div>
+    <div id="setList" class="set-list"><div class="loading-state">LOADING...</div></div>
+  </div>
+
+  <!-- ADD SET -->
+  <div class="panel" id="panel-addSet">
+    <div class="section-title">LOG A SET</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Performance Date</label>
+        <input type="date" id="setDate">
+      </div>
+      <div class="form-group">
+        <label>Venue</label>
+        <input type="text" id="setVenue" placeholder="e.g. The Habitat">
+      </div>
+      <div class="form-group">
+        <label>Day of Week</label>
+        <select id="setDay">
+          <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+          <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Audience Age Group</label>
+        <select id="setAge">
+          <option>18–25</option><option>22–32</option><option>25–35</option>
+          <option>30–45</option><option>Mixed</option><option>Corporate</option><option>All ages</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Crowd Energy</label>
+        <select id="setCrowdEnergy"><option>Low</option><option>Medium</option><option>High</option></select>
+      </div>
+      <div class="form-group">
+        <label>Special Circumstance (optional)</label>
+        <input type="text" id="setSpecial" placeholder="e.g. First time on stage...">
+      </div>
+    </div>
+    <div class="section-title" style="font-size:18px;margin-top:8px">JOKES PERFORMED</div>
+    <div id="jokeCheckboxes" style="margin-bottom:16px"><div class="loading-state">LOADING JOKES...</div></div>
+    <div id="scoreInputs"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="submitSet()">Save Set Log</button>
+    </div>
+  </div>
+
+  <!-- AI PANEL -->
+  <div class="panel" id="panel-ai">
+    <div class="section-title">ASK CLAUDE</div>
+    <div class="quick-prompts">
+      <button class="quick-btn" onclick="quickPrompt('Analyse my best and worst performing jokes and tell me what patterns you see')">Analyse patterns</button>
+      <button class="quick-btn" onclick="quickPrompt('Which jokes should I retire and which should I keep developing?')">What to retire?</button>
+      <button class="quick-btn" onclick="quickPrompt('What kind of comic am I becoming based on my material so far?')">My comic identity</button>
+      <button class="quick-btn" onclick="quickPrompt('Which audience type responds best to my material?')">Best audience for me</button>
+      <button class="quick-btn" onclick="quickPrompt('Give me honest feedback on my weakest material and how to fix it')">Fix weak jokes</button>
+      <button class="quick-btn" onclick="quickPrompt('How much stage time do I have and what should my next milestone be?')">Next milestone</button>
+    </div>
+    <div class="ai-box">
+      <div class="ai-prompt-row">
+        <input type="text" id="aiPromptInput" placeholder="Ask anything about your material, sets, patterns..." onkeydown="if(event.key==='Enter')askClaude()">
+        <button class="btn btn-ai" onclick="askClaude()">Ask</button>
+      </div>
+      <div id="aiResponse" class="ai-response" style="color:var(--muted);font-style:italic">Your full joke library and set log data will be sent to Claude for personalised analysis.</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- DELETE MODAL -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal">
+    <div class="modal-title" style="color:var(--red)">DELETE JOKE</div>
+    <div class="modal-body" id="deleteModalBody"></div>
+    <div class="modal-actions">
+      <button class="btn btn-danger" onclick="confirmDelete()">Yes, Delete</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- VERSION MODAL -->
+<div class="modal-overlay" id="versionModal">
+  <div class="modal">
+    <div class="modal-title" style="color:var(--accent2)">NEW VERSION</div>
+    <div class="modal-body" id="versionModalBody"></div>
+    <div class="form-grid" style="margin-bottom:0">
+      <div class="form-group">
+        <label>Joke Type</label>
+        <select id="versionType">
+          <option>Observational</option><option>Self-Deprecating</option><option>Exaggeration</option>
+          <option>Callback</option><option>Crowd Work</option><option>Anecdotal</option><option>Dark</option><option>Wordplay</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="versionStatus"><option>Rough</option><option>Workshop-Ready</option><option>Stage-Tested</option></select>
+      </div>
+      <div class="form-group full">
+        <label>New Seed</label>
+        <input type="text" id="versionSeed" placeholder="Updated observation...">
+      </div>
+      <div class="form-group full">
+        <label>New Full Joke</label>
+        <textarea id="versionFullJoke" placeholder="The reworked joke..." style="min-height:100px"></textarea>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-version" onclick="confirmVersion()">Create Version</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyrJVrfBbPL5Thjpkzb2NtWiaPFoyUZxRKkCFeA8CNxmF0YyTlFxJ02JHaiZB63p_V-eg/exec";
+let jokesCache = [], setsCache = [], pendingDeleteId = null, pendingVersionId = null;
+
+function showPanel(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'jokes')     renderJokes();
+  if (name === 'setlog')    renderSets();
+  if (name === 'addSet')    { renderJokeCheckboxes(); setTodayDate(); }
+  if (name === 'dashboard') loadDashboard();
+}
+
+async function sheetsCall(action, payload={}) {
+  const res = await fetch(APPS_SCRIPT_URL, { method:'POST', body: JSON.stringify({action,...payload}) });
+  return res.json();
+}
+
+async function loadAll() {
+  const [jokes, sets, stats] = await Promise.all([sheetsCall('getJokes'), sheetsCall('getSets'), sheetsCall('getStats')]);
+  jokesCache = Array.isArray(jokes) ? jokes : [];
+  setsCache  = Array.isArray(sets)  ? sets  : [];
+  const active = jokesCache.filter(j => j.status !== 'Archived').length;
+  document.getElementById('headerMeta').innerHTML = `${active} JOKES &nbsp;|&nbsp; ${setsCache.length} SETS LOGGED`;
+  renderStatsBar(stats); renderTopJokes(stats);
+}
+
+async function loadDashboard() {
+  const stats = await sheetsCall('getStats');
+  renderStatsBar(stats); renderTopJokes(stats);
+}
+
+function renderStatsBar(stats) {
+  if (!stats || stats.error) return;
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat-cell"><div class="stat-num">${stats.totalJokes}</div><div class="stat-label">Total Jokes</div></div>
+    <div class="stat-cell"><div class="stat-num">${stats.totalSets}</div><div class="stat-label">Sets Logged</div></div>
+    <div class="stat-cell"><div class="stat-num">${stats.stageTested}</div><div class="stat-label">Stage Tested</div></div>
+    <div class="stat-cell"><div class="stat-num">${stats.avgScore}</div><div class="stat-label">Avg Score</div></div>
+    <div class="stat-cell"><div class="stat-num">${stats.workshopReady}</div><div class="stat-label">Workshop Ready</div></div>`;
+}
+
+function renderTopJokes(stats) {
+  const el = document.getElementById('topJokes');
+  if (!stats?.topJokes?.length) { el.innerHTML = '<div class="loading-state">NO STAGE-TESTED JOKES YET — GET ON STAGE!</div>'; return; }
+  el.innerHTML = stats.topJokes.map(j => `
+    <div class="joke-card">
+      <div class="joke-card-top"><span class="joke-id">${j.id}</span><span class="badge badge-green">AVG ${j.avgScore}/10</span></div>
+      <div class="joke-full">${j.seed}</div>
+    </div>`).join('');
+}
+
+// ── JOKE LIBRARY ──────────────────────────────────────────────────────
+function renderJokes() {
+  const el = document.getElementById('jokeList');
+  const active = jokesCache.filter(j => j.status !== 'Archived');
+  if (!active.length) { el.innerHTML = '<div class="loading-state">NO JOKES YET</div>'; return; }
+  el.innerHTML = active.map(j => {
+    const badgeClass = j.status==='Stage-Tested' ? 'badge-green' : j.status==='Workshop-Ready' ? 'badge-orange' : 'badge-red';
+    const avg = j.avgScore && !isNaN(Number(j.avgScore)) ? Number(j.avgScore).toFixed(1) : '—';
+    const ancestors = getAncestors(j.id);
+    return `
+      <div class="joke-card">
+        <div class="joke-card-top">
+          <span class="joke-id">${j.id}</span>
+          <span class="joke-type">${j.type}</span>
+          <span class="badge ${badgeClass}">${j.status}</span>
+          ${j.trend && j.trend!=='-' ? `<span style="font-size:14px">${j.trend}</span>` : ''}
+          ${j.parentId ? `<span style="font-family:var(--font-mono);font-size:10px;color:var(--accent2)">VERSION OF ${j.parentId}</span>` : ''}
+        </div>
+        <div class="joke-seed">"${j.seed}"</div>
+        <div class="joke-full">${j.fullJoke}</div>
+        <div class="joke-meta">
+          <div class="joke-meta-item">PERFORMED <span>${j.timesPerformed||0}x</span></div>
+          <div class="joke-meta-item">AVG SCORE <span>${avg}</span></div>
+          <div class="joke-meta-item">LAST <span>${j.lastPerformed||'—'}</span></div>
+          ${j.bestAudAge && j.bestAudAge!=='-' ? `<div class="joke-meta-item">BEST FOR <span>${j.bestAudAge}</span></div>` : ''}
+        </div>
+        ${j.notes ? `<div style="margin-top:8px;font-size:12px;color:var(--muted);font-style:italic">${j.notes}</div>` : ''}
+        <div class="joke-actions">
+          <button class="btn btn-version" onclick="openVersionModal('${j.id}')">📝 New Version</button>
+          <button class="btn btn-danger" onclick="openDeleteModal('${j.id}')">🗑 Delete</button>
+        </div>
+        ${ancestors.length ? `
+          <div class="version-history">
+            <button class="version-toggle" onclick="toggleHistory('vh_${j.id}',this)">▶ ${ancestors.length} PREVIOUS VERSION${ancestors.length>1?'S':''}</button>
+            <div class="version-list" id="vh_${j.id}" style="display:none">
+              ${ancestors.map(v => `
+                <div class="version-item">
+                  <div class="version-item-id">${v.id} — ARCHIVED &nbsp;·&nbsp; ${v.timesPerformed||0}x performed &nbsp;·&nbsp; Avg ${v.avgScore && !isNaN(Number(v.avgScore)) ? Number(v.avgScore).toFixed(1):'—'}/10</div>
+                  <div style="font-size:12px;color:var(--muted);font-style:italic;margin-bottom:4px">"${v.seed}"</div>
+                  <div style="font-size:13px;color:var(--muted)">${v.fullJoke}</div>
+                </div>`).join('')}
+            </div>
+          </div>` : ''}
+      </div>`;
+  }).join('');
+}
+
+function getAncestors(jokeId) {
+  const result = [];
+  let current = jokeId;
+  for (let i = 0; i < 10; i++) {
+    const joke = jokesCache.find(j => j.id === current);
+    if (!joke?.parentId) break;
+    const parent = jokesCache.find(j => j.id === joke.parentId);
+    if (parent) result.push(parent);
+    current = joke.parentId;
+  }
+  return result;
+}
+
+function toggleHistory(id, btn) {
+  const el = document.getElementById(id);
+  const open = el.style.display !== 'none';
+  el.style.display = open ? 'none' : 'flex';
+  btn.textContent = btn.textContent.replace(open?'▼':'▶', open?'▶':'▼');
+}
+
+// ── DELETE ────────────────────────────────────────────────────────────
+function openDeleteModal(jokeId) {
+  pendingDeleteId = jokeId;
+  const joke = jokesCache.find(j => j.id === jokeId);
+  document.getElementById('deleteModalBody').innerHTML =
+    `Delete <strong style="color:var(--accent)">${jokeId}</strong> — "${joke?.seed?.substring(0,60)||''}"?<br><br><span style="font-size:12px">Set log history referencing this joke will be preserved.</span>`;
+  document.getElementById('deleteModal').classList.add('open');
+}
+
+async function confirmDelete() {
+  if (!pendingDeleteId) return;
+  closeModal(); showToast('DELETING...');
+  const res = await sheetsCall('deleteJoke', { jokeId: pendingDeleteId });
+  if (res.success) { showToast(`${pendingDeleteId} DELETED ✓`); pendingDeleteId=null; await loadAll(); renderJokes(); }
+  else showToast('ERROR — try again');
+}
+
+// ── VERSION ───────────────────────────────────────────────────────────
+function openVersionModal(jokeId) {
+  pendingVersionId = jokeId;
+  const joke = jokesCache.find(j => j.id === jokeId);
+  document.getElementById('versionModalBody').innerHTML =
+    `Creating a new version of <strong style="color:var(--accent)">${jokeId}</strong>. The original will be archived — its performance history is preserved and viewable via the version dropdown.<br><br><span style="font-size:12px;color:var(--muted)">Edit below — the current joke is pre-filled for you.</span>`;
+  document.getElementById('versionSeed').value = joke?.seed || '';
+  document.getElementById('versionFullJoke').value = joke?.fullJoke || '';
+  if (joke?.type) document.getElementById('versionType').value = joke.type;
+  document.getElementById('versionModal').classList.add('open');
+}
+
+async function confirmVersion() {
+  if (!pendingVersionId) return;
+  const seed = document.getElementById('versionSeed').value.trim();
+  const fullJoke = document.getElementById('versionFullJoke').value.trim();
+  if (!seed || !fullJoke) { showToast('Fill in both fields!'); return; }
+  closeModal(); showToast('CREATING VERSION...');
+  const res = await sheetsCall('versionJoke', {
+    jokeId: pendingVersionId,
+    joke: { type: document.getElementById('versionType').value, seed, fullJoke, status: document.getElementById('versionStatus').value }
+  });
+  if (res.success) { showToast(`${res.newId} CREATED ✓`); pendingVersionId=null; await loadAll(); renderJokes(); }
+  else showToast('ERROR — try again');
+}
+
+function closeModal() { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open')); }
+
+// ── ADD JOKE ──────────────────────────────────────────────────────────
+async function submitJoke() {
+  const joke = { type: document.getElementById('jokeType').value, status: document.getElementById('jokeStatus').value, seed: document.getElementById('jokeSeed').value.trim(), fullJoke: document.getElementById('jokeFullText').value.trim() };
+  if (!joke.seed || !joke.fullJoke) { showToast('Fill in seed and full joke!'); return; }
+  showToast('SAVING...');
+  const res = await sheetsCall('addJoke', { joke });
+  if (res.success) { showToast(`SAVED AS ${res.jokeId} ✓`); document.getElementById('jokeSeed').value=''; document.getElementById('jokeFullText').value=''; document.getElementById('aiJokeResponse').textContent=''; await loadAll(); }
+  else showToast('ERROR — try again');
+}
+
+async function buildJokeWithAI() {
+  const seed = document.getElementById('jokeSeed').value.trim();
+  const type = document.getElementById('jokeType').value;
+  if (!seed) { showToast('Enter a seed first!'); return; }
+  const el = document.getElementById('aiJokeResponse');
+  el.className='ai-response loading'; el.textContent='Building your joke...';
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ model:"claude-sonnet-4-20250514", max_tokens:1000, messages:[{ role:"user", content:`You are a stand-up comedy writing assistant. Help build a structured joke from this seed.\n\nJoke Type: ${type}\nSeed / Observation: "${seed}"\n\nFormat your response as:\n\nSETUP: [the setup]\nTURN: [the misdirection or escalation]\nPUNCHLINE: [the payoff]\nFULL DELIVERY: [complete joke as spoken on stage, with pauses indicated by —]\n\nUnder 60 words for full delivery. Real person talking, not a script.` }]})
+    });
+    const data = await res.json();
+    const text = data.content?.map(b=>b.text||'').join('')||'No response';
+    el.className='ai-response'; el.textContent=text;
+    const match = text.match(/FULL DELIVERY:\s*([\s\S]+?)(?:\n\n|$)/i);
+    if (match) document.getElementById('jokeFullText').value = match[1].trim();
+  } catch(e) { el.className='ai-response'; el.textContent='Error connecting to Claude. Try again.'; }
+}
+
+// ── SET LOG ───────────────────────────────────────────────────────────
+function renderSets() {
+  const el = document.getElementById('setList');
+  if (!setsCache.length) { el.innerHTML='<div class="loading-state">NO SETS LOGGED YET</div>'; return; }
+  const grouped = {};
+  setsCache.forEach(s => {
+    const key=`${s.date}__${s.venue}`;
+    if (!grouped[key]) grouped[key]={date:s.date,venue:s.venue,day:s.dayOfWeek,age:s.audAge,energy:s.crowdEnergy,jokes:[]};
+    grouped[key].jokes.push(s);
+  });
+  el.innerHTML = Object.values(grouped).reverse().map(g => `
+    <div class="set-card">
+      <div class="set-card-top">
+        <div><div style="font-family:var(--font-display);font-size:20px">${g.venue}</div>
+        <div class="set-info">${g.date} &nbsp;·&nbsp; ${g.day} &nbsp;·&nbsp; ${g.age} &nbsp;·&nbsp; ${g.energy} energy</div></div>
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted)">${g.jokes.length} JOKES</div>
+      </div>
+      ${g.jokes.map(j => {
+        const sc = j.score>=8?'score-high':j.score>=6?'score-mid':'score-low';
+        return `<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--border);flex-wrap:wrap">
+          <span class="joke-id">${j.jokeId}</span><span class="score-pill ${sc}">${j.score}</span>
+          <span style="font-size:13px;color:var(--text);flex:1">${j.worked}</span>
+          ${j.why?`<span style="font-size:12px;color:var(--muted);width:100%;padding-left:4px">${j.why}</span>`:''}
+        </div>`;
+      }).join('')}
+    </div>`).join('');
+}
+
+// ── LOG SET ───────────────────────────────────────────────────────────
+function setTodayDate() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('setDate').value = today;
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  document.getElementById('setDay').value = days[new Date().getDay()];
+}
+
+function renderJokeCheckboxes() {
+  const el = document.getElementById('jokeCheckboxes');
+  const active = jokesCache.filter(j => j.status !== 'Archived');
+  if (!active.length) { el.innerHTML='<div class="loading-state">NO JOKES IN LIBRARY YET</div>'; return; }
+  el.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px">${
+    active.map(j => `<label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px 12px;background:var(--surface2);border:1px solid var(--border);font-size:13px">
+      <input type="checkbox" id="chk_${j.id}" value="${j.id}" style="width:14px;height:14px;accent-color:var(--accent)" onchange="updateScoreInputs()">
+      <span class="joke-id" style="font-size:12px">${j.id}</span>
+      <span style="color:var(--muted);font-size:12px">${j.seed.substring(0,35)}${j.seed.length>35?'...':''}</span>
+    </label>`).join('')
+  }</div>`;
+}
+
+function updateScoreInputs() {
+  const checked = [...document.querySelectorAll('#jokeCheckboxes input:checked')].map(c=>c.value);
+  const el = document.getElementById('scoreInputs');
+  if (!checked.length) { el.innerHTML=''; return; }
+  el.innerHTML = `<div style="margin-bottom:16px">
+    <div class="section-title" style="font-size:16px;margin-bottom:12px">SCORES + FEEDBACK</div>
+    ${checked.map(id => {
+      const joke = jokesCache.find(j=>j.id===id);
+      return `<div style="background:var(--surface);border:1px solid var(--border);padding:14px;margin-bottom:8px">
+        <div style="font-family:var(--font-mono);font-size:11px;color:var(--accent);margin-bottom:10px">${id} — ${joke?.seed?.substring(0,50)||''}</div>
+        <div class="form-grid">
+          <div class="form-group"><label>Score (1–10)</label><input type="number" id="score_${id}" min="1" max="10" placeholder="7"></div>
+          <div class="form-group"><label>Why it worked / didn't</label><input type="text" id="why_${id}" placeholder="crowd related to the gym bit"></div>
+          <div class="form-group full"><label>What to change next time</label><input type="text" id="change_${id}" placeholder="slow down the punchline"></div>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}
+
+async function submitSet() {
+  const checked = [...document.querySelectorAll('#jokeCheckboxes input:checked')].map(c=>c.value);
+  if (!checked.length) { showToast('Select at least one joke!'); return; }
+  const performanceDate = document.getElementById('setDate').value;
+  const venue   = document.getElementById('setVenue').value.trim();
+  const day     = document.getElementById('setDay').value;
+  const age     = document.getElementById('setAge').value;
+  const energy  = document.getElementById('setCrowdEnergy').value;
+  const special = document.getElementById('setSpecial').value.trim();
+  if (!performanceDate) { showToast('Pick a performance date!'); return; }
+  if (!venue) { showToast('Enter a venue!'); return; }
+  const d = new Date(performanceDate + 'T12:00:00');
+  const formattedDate = d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"});
+  showToast('SAVING...');
+  let allOk = true;
+  for (const id of checked) {
+    const score  = parseInt(document.getElementById(`score_${id}`)?.value);
+    const why    = document.getElementById(`why_${id}`)?.value||'';
+    const change = document.getElementById(`change_${id}`)?.value||'';
+    if (!score||score<1||score>10) { showToast(`Enter a score for ${id}!`); return; }
+    const res = await sheetsCall('addSet',{set:{performanceDate:formattedDate,jokeId:id,venue,dayOfWeek:day,audAge:age,crowdEnergy:energy,special,score,why,change,setNum:1}});
+    if (!res.success) allOk=false;
+  }
+  if (allOk) { showToast(`SET LOGGED — ${checked.length} JOKES ✓`); document.getElementById('setVenue').value=''; document.getElementById('setSpecial').value=''; document.querySelectorAll('#jokeCheckboxes input').forEach(c=>c.checked=false); document.getElementById('scoreInputs').innerHTML=''; await loadAll(); }
+  else showToast('SOME ENTRIES FAILED — CHECK SHEET');
+}
+
+// ── ASK CLAUDE ────────────────────────────────────────────────────────
+function quickPrompt(text) { document.getElementById('aiPromptInput').value=text; askClaude(); }
+
+async function askClaude() {
+  const question = document.getElementById('aiPromptInput').value.trim();
+  if (!question) return;
+  const el = document.getElementById('aiResponse');
+  el.className='ai-response loading'; el.textContent='Analysing your material...';
+  const jokesSummary = jokesCache.filter(j=>j.status!=='Archived').map(j=>`${j.id} [${j.type}] "${j.seed}" | Status: ${j.status} | Performed: ${j.timesPerformed||0}x | Avg: ${j.avgScore||'-'} | Trend: ${j.trend||'-'}${j.parentId?' | VERSION OF '+j.parentId:''}`).join('\n');
+  const setsSummary = setsCache.map(s=>`${s.date} @ ${s.venue} (${s.dayOfWeek}, ${s.audAge}, ${s.crowdEnergy} energy) — ${s.jokeId} scored ${s.score}/10 — ${s.worked} — ${s.why||''}`).join('\n');
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,
+        system:`You are a comedy coach and writing partner. You know this comedian personally.\n\nAbout them: Mumbai-based professional doing stand-up on the side. Wants to do tragicomedy — make people laugh but leave something deeper. Naturally self-deprecating. Believes life is short, laugh while you can. First year comic.\n\nJoke Library:\n${jokesSummary||'No jokes yet.'}\n\nSet Log:\n${setsSummary||'No sets logged yet.'}\n\nGive specific, honest, personalised advice referencing actual joke IDs. Be direct. Under 300 words.`,
+        messages:[{role:"user",content:question}]})
+    });
+    const data = await res.json();
+    el.className='ai-response'; el.textContent=data.content?.map(b=>b.text||'').join('')||'No response';
+  } catch(e) { el.className='ai-response'; el.textContent='Error connecting to Claude. Try again.'; }
+}
+
+function showToast(msg) { const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500); }
+
+loadAll();
+</script>
+</body>
+</html>
